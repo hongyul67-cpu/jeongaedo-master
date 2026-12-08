@@ -30,7 +30,7 @@ function netSvg(key) {
       if (p[1] < miny) miny = p[1]; if (p[1] > maxy) maxy = p[1];
     });
   });
-  var pad = 0.25;
+  var pad = 0.4;   /* 0.25 이면 그림이 그림 칸 위·아래 테두리에 닿았다(12-09 검수) */
   var body = F.map(function (f) {
     return '<polygon points="' +
       f.pts.map(function (p) { return p[0].toFixed(3) + ',' + p[1].toFixed(3); }).join(' ') +
@@ -39,22 +39,23 @@ function netSvg(key) {
   }).join('');
   return '<svg viewBox="' + (minx - pad).toFixed(3) + ' ' + (miny - pad).toFixed(3) + ' ' +
          (maxx - minx + pad * 2).toFixed(3) + ' ' + (maxy - miny + pad * 2).toFixed(3) +
-         '" style="width:100%;max-height:32vh;height:auto">' + body + '</svg>';
+         '" style="width:100%;height:auto">' + body + '</svg>';   /* 높이는 공용 틀에 맡긴다 — 글자에 박은 32vh 가 이겨서 칸이 줄 때 그림 위아래가 잘렸다(12-09 검수) */
 }
 
 /* 세 가지 전개도법을 한 화면에 견주어 보이는 표 — METHODS 와 같은 값 */
 function methodTable() {
   var M = window.METHODS || {};
   var order = ['parallel', 'radial', 'triangle'];
-  var col = {parallel: '#7cc6ff', radial: '#ffd166', triangle: '#4ade80'};
+  /* 12-09 검수: 어두운 칠판용(남색 카드 · 옅은 글자)으로 남아 있던 것을 밝은 칠판용으로 — 흰 카드 · 진한 글자 */
+  var col = {parallel: '#2f6fd6', radial: '#b7791f', triangle: '#1f9a4a'};
   if (!M.parallel) return '';
   return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%">' +
     order.map(function (k) {
-      return '<div style="border:1px solid #38465c;border-left:5px solid ' + col[k] +
-             ';border-radius:12px;background:#16202e;padding:12px 10px;text-align:center">' +
+      return '<div style="border:1px solid #e8ebf2;border-left:6px solid ' + col[k] +
+             ';border-radius:16px;background:#fff;box-shadow:0 3px 0 #e8ebf2;padding:12px 10px;text-align:center">' +
              '<div style="color:' + col[k] + ';font-weight:800;font-size:clamp(15px,1.6vw,28px)">' +
              M[k].label + '</div>' +
-             '<div style="color:#cfdcee;font-size:clamp(12px,1.15vw,21px);margin-top:6px">' +
+             '<div style="color:#2b2f3a;font-weight:700;font-size:clamp(12px,1.15vw,21px);margin-top:6px">' +
              M[k].desc + '</div></div>';
     }).join('') + '</div>';
 }
