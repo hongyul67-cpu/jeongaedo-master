@@ -41,8 +41,10 @@
   .paperwrap{background:var(--paper);border-radius:12px;padding:14px 12px 12px;position:relative}
   .paperwrap .cap{position:absolute;top:9px;left:13px;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.1em;color:#5b7286}
   canvas{display:block;width:100%}
-  #foldCv{height:330px}
-  @media(max-width:560px){#foldCv{height:280px}}
+  #foldCv,#edgeCv{height:330px}
+  @media(max-width:560px){#foldCv,#edgeCv{height:280px}}
+  #edgeOptions{margin-top:12px}
+  #edgeOptions button{min-width:64px;min-height:44px}
 
   .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#f3f5fa;
        border:1px solid rgba(43,47,58,.14);border-radius:10px;padding:9px 11px;margin-bottom:12px}
@@ -134,6 +136,7 @@
 
   <div class="tabs" role="group" aria-label="모드 선택">
     <button class="tab" id="tabLearn" aria-pressed="true">📖 펼쳐보기</button>
+    <button class="tab" id="tabEdges" aria-pressed="false">접으면 만날 두 변</button>
     <button class="tab" id="tabMethod" aria-pressed="false">도전 ① 전개도법</button>
     <button class="tab" id="tabWhich" aria-pressed="false">도전 ② 전개도→입체</button>
     <button class="tab" id="tabExam" aria-pressed="false">🎯 종합시험</button>
@@ -161,6 +164,23 @@
 
       <div class="explain" id="learnExplain"></div>
       <div class="learnFigs" id="learnFigs"></div>
+    </div>
+  </section>
+
+  <section id="secEdges" class="hidden" aria-labelledby="edgeTitle">
+    <div class="panel">
+      <h2 class="prompt" id="edgeTitle">접으면 만날 두 변</h2>
+      <p id="edgePrompt"></p>
+      <div class="paperwrap"><canvas id="edgeCv" role="img"></canvas></div>
+      <div id="edgeOptions" class="seg" role="group" aria-label="별표 변과 만날 변 선택"></div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="edgeFold">반 접기</button>
+        <button type="button" class="btn ghost hidden" id="edgeRetry">다시 펼치기</button>
+      </div>
+      <p id="edgeStatus" role="status" aria-live="polite"></p>
+      <details><summary>교실에서 함께 해 보기</summary>
+        <p>한 학생이 변을 고르면 짝이 그 변이 붙은 면을 손으로 가리킵니다. 반 접었을 때 “처음 고른 변을 그대로 둘까?”라고 묻고, 끝까지 접어 두 끝점이 모두 겹치는지 확인하세요.</p>
+      </details>
     </div>
   </section>
 
@@ -578,6 +598,7 @@ function drawFolded(cv,faces,opt){
     c.fillStyle=TONES[f.tone||0]; c.fill();
     if(!smooth){ c.strokeStyle="#1c3247"; c.lineWidth=opt.lw||1.6; c.lineJoin="round"; c.stroke(); }
   });
+  if(opt.overlay) opt.overlay(c,p=>{const q=PT(p);return [ox+q[0]*s2,oy+q[1]*s2];});
 }
 
 
@@ -643,6 +664,106 @@ document.getElementById("btnFlat").addEventListener("click",()=>{
 
 /* ================= 퀴즈 ================= */
 const el=id=>document.getElementById(id);
+/* 각 변은 기존 정육면체 전개도의 [면, 시작 꼭짓점]으로 지정한다. */
+const edgeRounds=[
+  {ref:[0,3], options:[[1,2],[3,1],[2,0]]},
+  {ref:[4,1], options:[[2,0],[1,0],[3,0]]},
+  {ref:[5,2], options:[[3,2],[2,2],[1,2]]}
+];
+const edgeNames=["A","B","C"], cubeNet=SOLIDS.cube.net();
+let edgeRound=0, edgeStep=0, edgeChoice=null, edgeFrame=0, edgeT=0;
+function edgeEnds(faces,[face,side]){
+  const pts=faces[face].pts;
+  return [pts[side],pts[(side+1)%pts.length]];
+}
+function sameEdge(a,b){
+  const samePoint=(p,q)=>Math.hypot(...sub(p,q))<1e-6;
+  return (samePoint(a[0],b[0])&&samePoint(a[1],b[1]))||
+         (samePoint(a[0],b[1])&&samePoint(a[1],b[0]));
+}
+function joinedOption(round){
+  const closed=foldFaces(cubeNet,1), ref=edgeEnds(closed,round.ref);
+  return round.options.findIndex(edge=>sameEdge(ref,edgeEnds(closed,edge)));
+}
+function edgeLocation([face,side]){
+  const sides=["위쪽","오른쪽","아래쪽","왼쪽"];
+  if(face<4) return "왼쪽에서 "+(face+1)+"번째 옆면의 "+sides[side]+" 변";
+  const ends=edgeEnds(foldFaces(cubeNet,0),[face,side]);
+  const pts=cubeNet[face].pts, mid=mul(add(ends[0],ends[1]),0.5);
+  const cx=pts.reduce((sum,p)=>sum+p[0],0)/pts.length, cy=pts.reduce((sum,p)=>sum+p[1],0)/pts.length;
+  const dx=mid[0]-cx, dy=mid[1]-cy;
+  const label=Math.abs(dx)>Math.abs(dy)?(dx>0?"오른쪽":"왼쪽"):(dy>0?"아래쪽":"위쪽");
+  return (face===4?"위로 붙은 면":"아래로 붙은 면")+"의 "+label+" 변";
+}
+function drawEdges(){
+  const round=edgeRounds[edgeRound], faces=foldFaces(cubeNet,edgeT);
+  const done=edgeT===1, answer=done?joinedOption(round):-1;
+  const marks=[{edge:round.ref,label:done?"★·"+edgeNames[answer]:"★",color:"#993d09"}];
+  round.options.forEach((edge,i)=>{
+    if(!done || (i===edgeChoice && i!==answer))
+      marks.push({edge,label:edgeNames[i],color:i===edgeChoice?"#075d9c":"#384754",dash:i!==edgeChoice});
+  });
+  drawFolded(el("edgeCv"),faces,{pad:36,overlay:(ctx,project)=>{
+    const labels=[];
+    for(const mark of marks){
+      const [a,b]=edgeEnds(faces,mark.edge).map(project);
+      ctx.save();ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+      ctx.strokeStyle=mark.color;ctx.lineWidth=mark.dash?4:6;
+      if(mark.dash)ctx.setLineDash([6,4]);ctx.stroke();ctx.restore();
+      labels.push({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,mark});
+    }
+    ctx.save();ctx.font="bold 16px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    for(const {x,y,mark} of labels){
+      const w=ctx.measureText(mark.label).width+9;
+      ctx.fillStyle=mark.color;ctx.fillRect(x-w/2,y-11,w,22);
+      ctx.fillStyle="#fff";ctx.fillText(mark.label,x,y);
+    }
+    ctx.restore();
+  }});
+}
+function updateEdges(){
+  const round=edgeRounds[edgeRound], done=edgeStep===2;
+  const ref=edgeLocation(round.ref);
+  el("edgePrompt").textContent=(edgeRound+1)+" / "+edgeRounds.length+" · 정육면체를 접으면 ★와 어느 변이 한 모서리가 될까요?";
+  el("edgeCv").setAttribute("aria-label","펼친 정육면체에서 ★는 "+ref+". "+
+    round.options.map((edge,i)=>edgeNames[i]+"는 "+edgeLocation(edge)).join(". "));
+  Array.from(el("edgeOptions").children).forEach((btn,i)=>{
+    btn.disabled=done||!!edgeFrame;btn.setAttribute("aria-pressed",i===edgeChoice);
+    btn.setAttribute("aria-label",edgeNames[i]+" · "+edgeLocation(round.options[i]));
+  });
+  el("edgeFold").textContent=done?(edgeRound===edgeRounds.length-1?"첫 문제 다시 하기":"다음 문제"):edgeStep===0?"반 접기":"완전히 접어 확인";
+  el("edgeFold").disabled=edgeChoice===null||!!edgeFrame;
+  el("edgeRetry").classList.toggle("hidden",!done);
+  if(done){
+    const answer=joinedOption(round);
+    el("edgeStatus").textContent=(answer===edgeChoice?"예상한 대로 만났어요. ":"고른 변은 "+edgeNames[edgeChoice]+"입니다. ")+
+      "★와 "+edgeNames[answer]+"의 두 끝점이 겹쳐 한 모서리가 됩니다.";
+  }else{
+    el("edgeStatus").textContent=edgeStep===0?(edgeChoice===null?"A, B, C 중 한 변을 고르세요.":edgeNames[edgeChoice]+" 선택 · 반 접어서 확인해 보세요."):
+      "절반 접었습니다. "+edgeNames[edgeChoice]+"를 그대로 두거나 다른 변으로 바꾼 뒤 끝까지 접어 보세요.";
+  }
+  drawEdges();
+}
+edgeNames.forEach((name,i)=>{
+  const btn=document.createElement("button");btn.type="button";btn.className="segBtn";btn.textContent=name;
+  btn.onclick=()=>{edgeChoice=i;updateEdges();};el("edgeOptions").appendChild(btn);
+});
+function resetEdges(){
+  edgeT=0;edgeStep=0;edgeChoice=null;updateEdges();
+}
+el("edgeRetry").onclick=resetEdges;
+el("edgeFold").onclick=()=>{
+  if(edgeStep===2){edgeRound=(edgeRound+1)%edgeRounds.length;resetEdges();return;}
+  const from=edgeT,to=(edgeStep+1)/2, start=performance.now();
+  const duration=matchMedia("(prefers-reduced-motion: reduce)").matches?0:650;
+  function advance(now){
+    const u=duration?Math.min(1,(now-start)/duration):1;
+    edgeT=from+(to-from)*u;
+    if(u<1){drawEdges();edgeFrame=requestAnimationFrame(advance);}
+    else{edgeFrame=0;edgeStep++;updateEdges();}
+  }
+  edgeFrame=requestAnimationFrame(advance);updateEdges();
+};
 const qPrompt=el("qPrompt"),qChoices=el("qChoices"),qStageCv=el("qStageCv"),qStageCap=el("qStageCap"),
       qStageWrap=el("qStageWrap"),qToast=el("qToast"),qExplain=el("qExplain"),
       btnSubmit=el("btnSubmit"),btnNext=el("btnNext");
@@ -890,19 +1011,23 @@ function finish(){
 }
 
 /* ================= 탭 ================= */
-const TABS=[["tabLearn","learn"],["tabMethod","method"],["tabWhich","which"],["tabExam","exam"]];
+const TABS=[["tabLearn","learn"],["tabEdges","edges"],["tabMethod","method"],["tabWhich","which"],["tabExam","exam"]];
 function setMode(m){
   TABS.forEach(([id,v])=>el(id).setAttribute("aria-pressed",v===m));
   const learn=m==="learn";
   el("secLearn").classList.toggle("hidden",!learn);
-  el("secQuiz").classList.toggle("hidden",learn);
+  const edges=m==="edges";
+  el("secEdges").classList.toggle("hidden",!edges);
+  el("secQuiz").classList.toggle("hidden",learn||edges);
+  if(edgeFrame){cancelAnimationFrame(edgeFrame);edgeFrame=0;edgeT=edgeStep/2;}
   stopAnim();
-  if(learn) renderLearn(); else startQuiz(m,m==="exam"?20:8);
+  if(learn) renderLearn(); else if(edges) updateEdges(); else startQuiz(m,m==="exam"?20:8);
 }
 TABS.forEach(([id,v])=>el(id).onclick=()=>setMode(v));
 
 let rt=null;
 addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{
+  if(!el("secEdges").classList.contains("hidden")){drawEdges();return;}
   if(el("secLearn").classList.contains("hidden")){
     if(!quiz.q) return;
     /* 채점이 끝난 문제를 renderQ 로 다시 만들면 보기 잠금이 풀려,
