@@ -119,7 +119,22 @@
   .choice.correct{box-shadow:0 3px 0 #58cc6a}
   .choice.wrong{box-shadow:0 3px 0 #ff8a9a}
 </style>
-</head>
+<style>
+.couple{margin:12px 0;padding:12px;color:#1f3547;background:#f5f8fb;border-radius:9px;border:1px solid #bfcede;overflow-wrap:anywhere}
+.couple summary{font-weight:700;cursor:pointer}.couple label{display:block;margin:.4em 0}
+.couple textarea{display:block;width:100%;min-height:58px;padding:7px;font:inherit;box-sizing:border-box;border-radius:6px;border:1px solid #9bb0c0}
+.couple .btn{white-space:normal;max-width:100%}.couple output{display:block;font-weight:bold;margin:.5em 0}
+#edgePrint{display:none}
+@media print{
+ @page{size:A4;margin:15mm}
+ body.net-print>*:not(#edgePrint){display:none!important}
+ body.net-print{background:white;color:black;padding:0;margin:0;display:block;min-height:0!important;height:auto!important}
+ body.net-print #edgePrint{display:block!important;color:black;font:12pt/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
+ #edgePrint h2{font-size:16pt}
+ #edgePrint img{display:block;width:100%;height:78mm;object-fit:contain;border:1px solid #ddd}
+ #edgePrint .answer{border-bottom:1px solid #777;min-height:16mm}
+}
+</style></head>
 <body>
 <div class="wrap">
   <div class="eyebrow">Development · 전개도</div>
@@ -178,6 +193,16 @@
         <button type="button" class="btn ghost hidden" id="edgeRetry">다시 펼치기</button>
       </div>
       <p id="edgeStatus" role="status" aria-live="polite"></p>
+      <details class="couple" id="pairLesson">
+ <summary>짝과 근거 확인 · 역할 교대 · A4 인쇄</summary>
+ <p id="pairTitle"></p>
+ <p>먼저 별표 변을 보고 A·B·C 가운데 하나를 고르세요. 짝은 두 끝점이 어디로 움직일지 짚어 주세요.</p>
+ <label>선택한 근거<textarea id="pickWhy" maxlength="110" placeholder="별표와 고른 변이 각각 어느 면의 어느 쪽인지 쓰세요."></textarea></label>
+ <label>짝의 확인 또는 고칠 점<textarea id="pairWhy" maxlength="110" placeholder="끝까지 접은 뒤 두 끝점이 모두 만났는지 비교하세요."></textarea></label>
+ <div class="row"><button class="btn ghost" type="button" id="fixPair">보완 요청</button><button class="btn" type="button" id="swapPair">확인 후 역할 교대</button><button class="btn ghost" type="button" id="edgePaper">현재 문제 A4</button></div>
+ <output id="pairStatus" aria-live="polite"></output>
+ <details><summary>이번 짝 활동 기록</summary><ol id="pairLog"></ol></details>
+</details>
       <details><summary>교실에서 함께 해 보기</summary>
         <p>한 학생이 변을 고르면 짝이 그 변이 붙은 면을 손으로 가리킵니다. 반 접었을 때 “처음 고른 변을 그대로 둘까?”라고 묻고, 끝까지 접어 두 끝점이 모두 겹치는지 확인하세요.</p>
       </details>
@@ -220,7 +245,7 @@
 
 <!-- 그림 — 공용 도우미 fig.js(사본 금지) + 이 도구의 그림 모음 figs.js. 펼쳐보기와 수업 슬라이드가 함께 쓴다 -->
 <script src="https://hongyul67-cpu.github.io/links/fig.js"></script>
-<script src="figs.js"></script>
+<script src="figs.js?v=20261216u1"></script>
 <script src="https://hongyul67-cpu.github.io/links/collector.js" data-tool="전개도 마스터"></script>
 <script src="https://hongyul67-cpu.github.io/links/rank.js" data-tool="제도 마스터" data-pace="class"></script>
 <script>
@@ -489,35 +514,35 @@ const SOLIDS={
   cube:{name:"정육면체",method:"parallel",net:()=>prismNet(4,1.5,1.5),
     note:"옆면 4장이 일렬로 펼쳐지고 위·아래 밑면이 붙습니다.",
     formula:"옆면 전개 가로 = 밑면 둘레 = 4 × 한 변"},
-  box:{name:"사각기둥",method:"parallel",net:()=>prismNet(4,1.3,2.4),
-    note:"각기둥은 모선(옆면의 세로 모서리)이 서로 평행해 <b>평행선법</b>으로 펼칩니다.",
+  box:{name:"긴 사각기둥",method:"parallel",net:()=>prismNet(4,1.3,2.4),
+    note:"밑면이 정사각형이고 높이가 그 한 변보다 깁니다. 옆면 네 장이 세로로 긴 직사각형이라 정육면체와 구분됩니다.",
     formula:"옆면 전개 가로 = 밑면 둘레, 세로 = 높이"},
   tri:{name:"삼각기둥",method:"parallel",net:()=>prismNet(3,1.7,2.4),
     note:"옆면 3장이 일렬로 펼쳐집니다. 밑면은 정삼각형.",
     formula:"옆면 전개 가로 = 3 × 한 변"},
   hex:{name:"육각기둥",method:"parallel",net:()=>prismNet(6,1.0,2.3),
-    note:"각의 수가 늘어날수록 원기둥에 가까워집니다.",
+    note:"정육각형 두 장과 직사각형 여섯 장을 구별하세요. 같은 원에 내접하는 정다각형의 변 수를 늘리면 원기둥에 가까워집니다.",
     formula:"옆면 전개 가로 = 6 × 한 변"},
   cyl:{name:"원기둥",method:"parallel",net:()=>prismNet(24,0.30,2.3),
-    note:"원기둥은 각의 수가 아주 많은 각기둥으로 볼 수 있습니다. 옆면을 펼치면 <b>직사각형</b>이 됩니다.",
+    note:"원형 밑면 두 장과 <b>직사각형</b>인 옆면이 있습니다. 화면은 24각기둥으로 근사한 예로 분할선마다 실제로 접는다는 뜻은 아닙니다.",
     formula:"옆면 전개 가로 = πd (밑면 원둘레), 세로 = 높이"},
-  pyr:{name:"사각뿔",method:"radial",net:()=>pyramidNet(4,1.7,2.2),
-    note:"뿔은 한 꼭짓점에서 모선이 <b>방사</b>되므로 <b>방사선법</b>으로 펼칩니다.",
-    formula:"옆면 = 밑변 × 모선으로 된 삼각형 4장"},
-  cone:{name:"원뿔",method:"radial",net:()=>pyramidNet(24,0.26,2.4),
-    note:"원뿔을 펼치면 <b>부채꼴</b>이 됩니다. 부채꼴의 반지름이 모선(ℓ)입니다.",
+  pyr:{name:"정사각뿔",method:"radial",net:()=>pyramidNet(4,1.7,2.2),
+    note:"정사각형 한 장과 꼭짓점을 공유하는 이등변삼각형 네 장이 있습니다. 모선 길이를 반지름으로 삼아 방사선법으로 펼칩니다.",
+    formula:"옆면은 이등변삼각형 4장 · 두 옆변이 모선"},
+  cone:{name:"직원뿔",method:"radial",net:()=>pyramidNet(24,0.26,2.4),
+    note:"직원뿔의 옆면을 펼치면 <b>부채꼴</b>이 됩니다. 화면에서는 24개의 삼각형으로 근사했습니다. 부채꼴의 반지름이 모선(ℓ)입니다.",
     formula:"부채꼴 중심각 = 360° × r / ℓ"},
-  oblq:{name:"편심 원뿔(깔때기)",method:"triangle",net:()=>obliqueConeNet(12,0.81,2.16,0.60),
-    note:"꼭짓점이 한쪽으로 비켜 서 있어 모선 길이가 <b>자리마다 다릅니다</b>. 부채꼴 하나로는 펼 수 없어, 면을 <b>삼각형으로 쪼개</b> 펼칩니다.",
+  oblq:{name:"편심 원뿔",method:"triangle",net:()=>obliqueConeNet(12,0.81,2.16,0.60),
+    note:"꼭짓점이 한쪽으로 비켜 서 있어 모선 길이가 <b>자리마다 다릅니다</b>. 부채꼴 하나로는 펼 수 없어, 화면에서는 <b>삼각형 12개</b>로 근사합니다.",
     formula:"삼각형법 — 각 삼각형의 실제 길이를 구해 이어 붙임"}
 };
 const METHODS={
   parallel:{label:"평행선법",desc:"각기둥·원기둥",
-    why:"옆면의 모서리(모선)가 서로 <b>평행</b>할 때 씁니다. 각기둥·원기둥이 해당합니다.<br>원기둥은 평면도의 원둘레를 <b>12등분</b>한 뒤 그 간격을 옮겨 그리거나, 원둘레의 실제 길이 <b>L = πD</b>를 구해 수평선을 긋고 12등분해서 전개합니다. 경사로 잘린 원기둥도 같은 방법으로 각 등분점의 높이를 옮겨 곡선으로 잇습니다."},
-  radial:{label:"방사선법",desc:"각뿔·원뿔",
-    why:"모선이 한 꼭짓점에서 <b>방사</b>될 때 씁니다. 각뿔·원뿔이 해당합니다.<br>원뿔은 꼭짓점을 중심으로 <b>모선 길이 ℓ</b>을 반지름으로 하는 부채꼴을 그리고, 중심각을 <b>360° × r / ℓ</b>로 잡아 펼칩니다."},
+    why:"세로 모선이 서로 <b>평행</b>할 때 씁니다. 곧은 기둥의 옆면은 밑면 둘레만큼 펼칩니다. 원기둥이라면 πD 길이의 띠를 같은 간격으로 나눠 대응 높이를 옮깁니다. 경사로 잘려도 모선의 방향은 그대로입니다."},
+  radial:{label:"방사선법",desc:"정각뿔·직원뿔",
+    why:"이 수업의 정사각뿔과 직원뿔은 각각 같은 길이의 모선이 한 꼭짓점에서 뻗습니다. 정사각뿔은 밑변 길이를 <b>현</b>으로 네 번 짚고, 직원뿔은 반지름 ℓ, 중심각 360° × r / ℓ인 부채꼴을 그립니다."},
   triangle:{label:"삼각형법",desc:"편심·복잡한 면",
-    why:"평행선법도 방사선법도 안 될 때 씁니다 — 편심 원뿔처럼 모선이 한 점에 모여도 <b>길이가 자리마다 달라</b> 부채꼴 하나로 펼 수 없거나, 면이 복잡하거나, 꼭짓점이 멀어 도면 안에 나타낼 수 없을 때 면을 <b>삼각형으로 분할</b>해 펼칩니다.<br>윗면이 기울어 잘린 원뿔이나 위·아래 중심이 어긋난 깔때기처럼, 각 삼각형의 <b>실제 길이</b>를 구해 차례로 이어 붙입니다."}
+    why:"편심 원뿔은 모선들이 한 꼭짓점에 모여도 <b>길이가 위치마다 다릅니다.</b> 분할한 삼각형의 실제 변 길이를 구해 차례로 이으면 옆면을 근사할 수 있습니다. 비스듬히 자른 직원뿔과 구분하세요."}
 };
 const SOLID_IDS=Object.keys(SOLIDS);
 /* 수업 슬라이드(lesson.js)가 같은 전개도 좌표로 그림을 다시 그린다 —
@@ -720,6 +745,7 @@ function drawEdges(){
     }
     ctx.restore();
   }});
+  if(!edgeFrame && edgeStep===0 && edgeChoice===null)flatShot=el("edgeCv").toDataURL();
 }
 function updateEdges(){
   const round=edgeRounds[edgeRound], done=edgeStep===2;
@@ -749,8 +775,56 @@ edgeNames.forEach((name,i)=>{
   btn.onclick=()=>{edgeChoice=i;updateEdges();};el("edgeOptions").appendChild(btn);
 });
 function resetEdges(){
+  newPair();
   edgeT=0;edgeStep=0;edgeChoice=null;updateEdges();
 }
+// 화면의 개인 연습은 그대로 두고 짝이 근거를 확인할 때만 기록을 남긴다.
+let pairTurn=0, flatShot='';
+function roleTitle(){return pairTurn%2?'B가 선택 · A가 확인':'A가 선택 · B가 확인';}
+function newPair(){
+  el('pickWhy').value=el('pairWhy').value='';
+  el('pairTitle').textContent=roleTitle();
+  el('pairStatus').textContent='';
+}
+function peerNote(s){el('pairStatus').textContent=s;}
+el('fixPair').onclick=()=>{
+  if(edgeFrame)return;
+  if(el('pairWhy').value.trim().length<4){peerNote('짝이 도면에서 고칠 부분을 네 글자 이상 적어 주세요.');return;}
+  if(edgeStep===2){edgeStep=0;edgeChoice=null;edgeT=0;updateEdges();}
+  peerNote('고칠 점을 보고 변과 근거를 다시 골라 끝까지 접어 보세요.');
+  el('edgePrompt').scrollIntoView({block:'start'});
+};
+el('swapPair').onclick=()=>{
+  if(edgeStep!==2||edgeFrame){peerNote('한 변을 고르고 끝까지 접은 후에 확인할 수 있어요.');return;}
+  const a=el('pickWhy').value.trim(), b=el('pairWhy').value.trim();
+  if(a.length<4||b.length<4){peerNote('선택 근거와 짝의 확인을 각각 네 글자 이상 적어 주세요.');return;}
+  if(joinedOption(edgeRounds[edgeRound])!==edgeChoice){peerNote('두 끝점이 만나지 않아요. 보완 요청을 누르고 다시 고르세요.');return;}
+  const row=document.createElement('li');
+  row.textContent=(edgeRound+1)+'번 · '+roleTitle()+' · '+edgeNames[edgeChoice]+' / '+a+' / '+b;
+  el('pairLog').append(row);
+  pairTurn++;edgeRound=(edgeRound+1)%edgeRounds.length;resetEdges();
+  peerNote('확인 완료 · 다음 문제에서 역할을 바꿉니다. '+roleTitle());
+  el('edgePrompt').scrollIntoView({block:'start'});
+};
+el('edgePaper').onclick=async()=>{
+  if(!flatShot||edgeFrame)return;
+  const sheet=el('edgePrint');
+  sheet.replaceChildren();
+  function put(tag,str,kind=''){const v=document.createElement(tag);v.className=kind;v.textContent=str;sheet.append(v);return v;}
+  put('h2','전개도 · 접으면 만날 두 변');
+  put('p','반 ______ 번호 ______ 이름 __________ 짝 __________');
+  put('p',el('edgePrompt').textContent);
+  const img=put('img','');img.src=flatShot;img.alt=el('edgeCv').getAttribute('aria-label');
+  put('p',roleTitle()+'    내 선택   '+(edgeChoice===null?'□ A    □ B    □ C':edgeNames[edgeChoice]));
+  put('p','선택한 근거   '+el('pickWhy').value,'answer');
+  put('p','짝이 확인한 점   '+el('pairWhy').value,'answer');
+  put('p','반 접기 → 완전히 접기 → 두 끝점 대조 → 다음 문제에서 역할 교대');
+  await img.decode();
+  document.body.classList.add('net-print');window.print();
+};
+addEventListener('afterprint',()=>document.body.classList.remove('net-print'));
+newPair();
+
 el("edgeRetry").onclick=resetEdges;
 el("edgeFold").onclick=()=>{
   if(edgeStep===2){edgeRound=(edgeRound+1)%edgeRounds.length;resetEdges();return;}
@@ -769,37 +843,62 @@ const qPrompt=el("qPrompt"),qChoices=el("qChoices"),qStageCv=el("qStageCv"),qSta
       btnSubmit=el("btnSubmit"),btnNext=el("btnNext");
 let quiz={type:null,total:8,round:1,score:0,combo:0,best:0,answered:false,sel:null,q:null,log:[],wrongDetail:[],started:0};
 
-function makeQ(type){
+// 종합 20문항은 8입체×2유형과 응용 계산 4개를 섞어서 한 번씩 낸다.
+const NUMS=[
+ {solid:'tri',ask:'밑면이 한 변 20 mm인 정삼각형인 곧은 기둥의 옆면 띠 길이는?',pick:['60 mm','20 mm','40 mm','80 mm'],why:'밑면 세 변을 이어서 3 × 20 = 60 mm입니다.'},
+ {solid:'cyl',ask:'지름 100 mm인 원기둥의 옆면 가로는? π는 3.14로 계산하세요.',pick:['314 mm','31.4 mm','157 mm','628 mm'],why:'옆면 가로는 원둘레입니다. πd = 3.14 × 100 = 314 mm입니다.'},
+ {solid:'cone',ask:'밑면 반지름 30 mm, 높이 40 mm인 직원뿔을 펼칠 때 부채꼴의 반지름은?',pick:['50 mm','30 mm','40 mm','70 mm'],why:'부채꼴의 반지름은 모선입니다. √(30² + 40²) = 50 mm입니다.'},
+ {solid:'cone',ask:'밑면 반지름 30 mm, 모선 90 mm인 직원뿔의 옆면 부채꼴 중심각은?',pick:['120°','30°','60°','180°'],why:'반지름 90 mm인 부채꼴의 호가 밑면 둘레 60π mm와 같아야 합니다. 360° × 30 / 90 = 120°입니다.'}
+];
+function makeCalc(item){
+ const opts=shuffle(item.pick.map((t,k)=>({t,ok:k===0})));
+ return {type:"calc",solid:item.solid,opts,answer:opts.findIndex(v=>v.ok),prompt:"[응용] "+item.ask,
+   cap:"형상 참고도 · 수치는 문제에 제시한 값으로 계산",why:item.why};
+}
+function makeQ(type,id){
+  const S=SOLIDS[id];
   if(type==="method"){
-    const id=pick(SOLID_IDS), S=SOLIDS[id];
     const opts=shuffle(Object.keys(METHODS).map(m=>({m,ok:m===S.method})));
     return {type,solid:id,opts,answer:opts.findIndex(o=>o.ok),
-      prompt:"<b>"+S.name+"</b>의 전개도를 그릴 때 알맞은 <b>전개도법</b>은?",cap:S.name};
+      prompt:"<b>"+S.name+"</b>에 이 수업에서 적용한 기본 <b>전개도법</b>은?",cap:S.name};
   }
-  // which : 전개도를 보여주고 어떤 입체인지
-  const id=pick(SOLID_IDS);
-  const others=shuffle(SOLID_IDS.filter(x=>x!==id&&SOLIDS[x].name!==SOLIDS[id].name)).slice(0,3);
+  const others=shuffle(SOLID_IDS.filter(x=>x!==id)).slice(0,3);
   const opts=shuffle([{id,ok:true},...others.map(o=>({id:o,ok:false}))]);
   return {type,solid:id,opts,answer:opts.findIndex(o=>o.ok),
-    prompt:"이 <b>전개도</b>를 접으면 어떤 입체가 될까요?",cap:"전개도 (펼친 상태)"};
+    prompt:"이 <b>전개도</b>를 접은 모형과 같은 입체를 고르세요.",cap:"전개도 · 곡면은 여러 조각으로 근사한 모형"};
+}
+function makeDeck(type){
+  const types=type==="exam"?["method","which"]:[type];
+  const set=types.flatMap(kind=>SOLID_IDS.map(id=>makeQ(kind,id)));
+  if(type==="exam") set.push(...NUMS.map(makeCalc));
+  return shuffle(set);
+}
+function redrawQuiz(){
+  if(!quiz.q || qStageWrap.classList.contains("hidden"))return;
+  const q=quiz.q;
+  drawFolded(qStageCv,foldFaces(SOLIDS[q.solid].net(),q.type==="which"?0:1));
+  if(q.type==="which")qChoices.querySelectorAll(".choice").forEach((b,i)=>{
+    const c=b.querySelector("canvas");
+    if(c)drawFolded(c,foldFaces(SOLIDS[q.opts[i].id].net(),1),{pad:12,lw:1.2});
+  });
 }
 function renderQ(){
   const q=quiz.q;
   qPrompt.innerHTML=q.prompt; qStageCap.textContent=q.cap; qStageWrap.classList.remove("hidden");
   const net=SOLIDS[q.solid].net();
-  drawFolded(qStageCv, foldFaces(net, q.type==="method"?1:0));
+  drawFolded(qStageCv, foldFaces(net, q.type==="which"?0:1));
   qChoices.innerHTML="";
   const paint=[];
   q.opts.forEach((o,i)=>{
     const b=document.createElement("button");
     b.className="choice"; b.type="button";
     const num=document.createElement("span"); num.className="num"; num.textContent="①②③④"[i]; b.appendChild(num);
-    if(q.type==="method"){
+    if(q.type!=="which"){
       const t=document.createElement("div"); t.className="tx";
       /* 부제(desc)에 "각기둥·원기둥" 처럼 적용 입체가 적혀 있어,
          "원기둥의 전개도법은?" 같은 발문과 낱말만 맞추면 답이 나왔다.
          부제는 채점 뒤 해설(M.why)과 펼쳐보기에서 그대로 가르치므로 보기에서는 뺀다. */
-      t.textContent=METHODS[o.m].label; b.appendChild(t);
+      t.textContent=q.type==="calc"?o.t:METHODS[o.m].label; b.appendChild(t);
     }else{
       const cv=document.createElement("canvas"); b.appendChild(cv);
       const lab=document.createElement("div");
@@ -814,10 +913,10 @@ function renderQ(){
   paint.forEach(f=>f());                       // DOM 부착 뒤 그림(백그라운드 탭에서도 동작)
   quiz.answered=false; quiz.sel=null;
   btnSubmit.disabled=true; btnSubmit.classList.remove("hidden");
-  btnNext.classList.add("hidden"); qExplain.classList.add("hidden");
+  btnNext.classList.add("hidden"); qExplain.classList.add("hidden");qExplain.replaceChildren();
   qToast.className="toast go"; qToast.innerHTML="보기를 고른 뒤 <b>제출</b>을 누르세요.";
   el("qRound").textContent=quiz.round; el("qTotal").textContent=quiz.total;
-  el("qScore").textContent=quiz.score; el("qCombo").textContent="연속 "+quiz.combo;
+  el("qScore").textContent=quiz.type==="exam"?"—":quiz.score; el("qCombo").textContent=quiz.type==="exam"?"채점은 마지막에":"연속 "+quiz.combo;
 }
 function submitQ(){
   if(quiz.answered||quiz.sel==null) return;
@@ -835,43 +934,28 @@ function submitQ(){
   qToast.textContent=ok?(quiz.combo>=3?"정답! "+quiz.combo+"연속 🔥":"정답이에요!")
                        :"아쉬워요. 정답은 "+"①②③④"[q.answer]+"번.";
   const S=SOLIDS[q.solid], M=METHODS[S.method];
-  qExplain.innerHTML = q.type==="method"
+  qExplain.innerHTML = q.type==="calc" ? q.why : q.type==="method"
     ? "<b>"+S.name+" → "+M.label+"</b><br>"+M.why+"<br><span class='formula'>"+S.formula+"</span>"
     : "정답은 <b>"+S.name+"</b>입니다. "+S.note+"<br><span class='formula'>"+S.formula+"</span>";
   qExplain.classList.remove("hidden");
-  btnSubmit.classList.add("hidden"); btnNext.classList.remove("hidden");
+  btnSubmit.disabled=true; btnSubmit.classList.add("hidden"); btnNext.classList.remove("hidden");
   btnNext.textContent = quiz.round>=quiz.total?"결과 보기 →":"다음 문제 →";
 }
 function startQuiz(type,total){
   const rv=el("qReview"); if(rv) rv.remove();
   quiz={type,total:total||8,round:1,score:0,combo:0,best:0,answered:false,sel:null,rev:[],q:null,log:[],started:Date.now(),wrongDetail:[],seen:new Set()};
-  quiz.q=nextQ(); renderQ();
+  quiz.deck=makeDeck(type);quiz.q=nextQ(); renderQ();
 }
-/* 입체가 8개뿐이라 매번 무작위로 뽑으면 한 판(8문제) 안에서 같은 문항이
-   그대로 되풀이됐다(소실점 1번과 4번이 똑같이 나온 적 있음).
-   이미 낸 (유형+입체) 는 건너뛰고, 조합을 다 쓰면 그때 비우고 이어 간다. */
-const nextQ=()=>{
-  const type = quiz.type==="exam" ? pick(["method","which"]) : quiz.type;
-  if(!quiz.seen) quiz.seen=new Set();
-  let q=null;
-  for(let i=0;i<40;i++){
-    q=makeQ(type);
-    const key=q.type+"/"+q.solid;
-    if(!quiz.seen.has(key)){ quiz.seen.add(key); return q; }
-  }
-  quiz.seen.clear();
-  if(q) quiz.seen.add(q.type+"/"+q.solid);
-  return q;
-};
+const nextQ=()=>quiz.deck[quiz.round-1];
 btnSubmit.onclick=submitQ;
-btnNext.onclick=()=>{ if(quiz.round>=quiz.total){finish();return;} quiz.round++; quiz.q=nextQ(); renderQ(); };
+btnNext.onclick=()=>{ if(!quiz.answered||btnNext.disabled)return; if(quiz.round>=quiz.total){finish();return;} quiz.round++; quiz.q=nextQ(); renderQ(); };
 el("btnRestart").onclick=()=>startQuiz(quiz.type,quiz.total);
 /* ══ 종합시험 — 채점을 끝으로 미루고 오답노트로 보여준다 ═══════════════
    연습(도전 ①②③)은 지금처럼 제출하면 바로 정답이 보인다.
    종합시험은 맞았는지 알려 주지 않고 넘어가다가, 끝나면 틀린 문제만 모아 보여준다. */
 let EXAM_MASK=false;
 function examCv(){ return qStageCv; }
-function examRedraw(q){ drawFolded(qStageCv, foldFaces(SOLIDS[q.solid].net(), q.type==="method"?1:0)); }
+function examRedraw(q){ drawFolded(qStageCv, foldFaces(SOLIDS[q.solid].net(), q.type==="which"?0:1)); }
 function examMaskNow(q, sel, ok, shot, explainHtml, opts){
   quiz.rev.push({round:quiz.round, q:q, sel:sel, ok:ok, shot:shot, explain:explainHtml, opts:opts});
   qChoices.querySelectorAll(".choice").forEach(b=>b.classList.remove("correct","wrong","sel"));
@@ -904,7 +988,7 @@ function examOptTexts(){
   // 학생이 실제로 본 보기 문구를 그대로 저장한다 (도구마다 보기 구조가 달라서)
   return [].map.call(qChoices.querySelectorAll(".choice"), function(b){
     const t=b.querySelector(".tx");
-    return ((t?t.innerText:b.innerText)||"").replace(/\s+/g," ").trim();
+    return ((t?t.innerText:b.innerText)||"").replace(/^[①②③④]+/,"").replace(/\s+/g," ").trim();
   });
 }
 function examAnsText(r, i){
@@ -1029,36 +1113,21 @@ let rt=null;
 addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{
   if(!el("secEdges").classList.contains("hidden")){drawEdges();return;}
   if(el("secLearn").classList.contains("hidden")){
-    if(!quiz.q) return;
-    /* 채점이 끝난 문제를 renderQ 로 다시 만들면 보기 잠금이 풀려,
-       틀린 답을 정답으로 고쳐 점수를 다시 얻을 수 있었다(채점 1회 위반).
-       채점 뒤에는 그림만 다시 그린다. */
-    if(quiz.answered) drawFolded(qStageCv, foldFaces(SOLIDS[quiz.q.solid].net(), quiz.q.type==="method"?1:0));
-    else renderQ();
+    // 보기와 채점 상태를 유지하고 캔버스만 다시 맞춘다.
+    redrawQuiz();
   } else renderLearn();
 },180);});
 
 setSolid("box");
-setMode("learn");
+if(new URLSearchParams(location.search).get("pair")==="1"){
+  setMode("edges");el("pairLesson").open=true;
+  requestAnimationFrame(()=>el("secEdges").scrollIntoView({block:"start"}));
+}else setMode("learn");
 })();
 </script>
 <!-- 수업 슬라이드 — 원고(lesson.js) 는 이 저장소 것, 화면(board-pro.js) 은 links 의 공용 파일이다.
      저장소마다 뷰어 사본을 두지 않는다. 고칠 일이 생기면 links 하나만 고친다. -->
-<script src="lesson.js"></script>
-<style>
-/* 수업 슬라이드 정답 유출 막기(12-09) — 그림·캡션 글자에 그 장의 빈칸 답이 있으면 빈칸을 다 열 때까지 흐리게 가린다.
-   재료기호 · 전자회로 마스터와 같은 방식. 빈칸(.bp-bl)이 하나라도 닫혀 있으면 흐림 — 열리는 대로 CSS 가 알아서 걷는다. 크게 보기 창(#bp-zin)도 같다. */
-.gi-vw{position:relative}
-.gi-veil{transition:filter .35s,opacity .35s}
-span.gi-veil{display:inline-block}
-#bp-in:has(.bp-bl:not(.on)) .gi-veil,#bp-zin:has(.bp-bl:not(.on)) .gi-veil{filter:blur(9px) grayscale(.3);opacity:.75}
-.gi-vw::after{content:"🔒 빈칸을 다 열면 그림이 보여요";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#2b2f3a;border:2px solid #c9d3ea;border-radius:12px;padding:.35em .9em;font-size:clamp(12px,1.1vw,20px);font-weight:700;white-space:nowrap;pointer-events:none;display:none}
-#bp-in:has(.bp-bl:not(.on)) .gi-vw::after,#bp-zin:has(.bp-bl:not(.on)) .gi-vw::after{display:block}
-/* 발문·퀴즈 글이 빈칸 답을 말하면 퀴즈 통째로(문제·보기·해설) 흐림 — 보기 하나만 흐리면 그게 정답 힌트가 된다 */
-.gi-qlock{display:none;font-size:.78em;font-weight:700;background:#fff;color:#2b2f3a;border:2px solid #c9d3ea;border-radius:10px;padding:.05em .6em;margin-right:.45em;vertical-align:middle}
-#bp-in:has(.bp-bl:not(.on)) .gi-qlock,#bp-zin:has(.bp-bl:not(.on)) .gi-qlock{display:inline-block}
-.ps-root .gi-qlock{display:none!important}
-</style>
+<script src="lesson.js?v=20261216u1"></script>
 <script src="https://hongyul67-cpu.github.io/links/board-pro.js"></script>
 <script>
 (function(){
@@ -1069,27 +1138,7 @@ span.gi-veil{display:inline-block}
     if(!window.BoardPro || !ALL.length){
       alert('수업자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'); return;
     }
-    /* 수업 슬라이드 정답 유출 막기(12-09) — 그림·캡션·발문·퀴즈 글자에 그 장 빈칸({{답}})이 있으면 빈칸을 다 열 때까지 흐림. 띄어쓰기·기호는 빼고 견준다 */
-    var norm = function(x){ return String(x).replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/gi,' ').replace(/[\s·,()\[\]~\-–—→\/:.「」]+/g,''); };
-    var leak = function(txt, pts){
-      var T = norm(txt), re = /\{\{([^}]+)\}\}/g, m, all = (pts||[]).join(' ');
-      while((m = re.exec(all))){ var A = norm(m[1]); if(A && T.indexOf(A) >= 0) return true; }
-      return false;
-    };
-    var QLOCK = function(w){ return '<span class="gi-qlock">🔒 빈칸을 다 열면 '+w+'가 보여요</span>'; };
-    var VW = function(x){ return '<span class="gi-veil">'+x+'</span>'; };
-    ALL = ALL.map(function(s0){
-      var s = {}; for(var k in s0) s[k] = s0[k];
-      var lk = function(t){ return t != null && t !== '' && leak(t, s.pts); };
-      if(lk(s.cap)) s.cap = VW(s.cap);
-      if(lk(s.ask)) s.ask = QLOCK('발문') + VW(s.ask);
-      if(s.ansq && (lk(s.ansq) || (s.anso||[]).some(lk) || lk(s.anse))){
-        s.ansq = QLOCK('퀴즈') + VW(s.ansq);
-        s.anso = (s.anso||[]).map(VW);
-        if(s.anse) s.anse = VW(s.anse);
-      } else if(!s.ansq && lk(s.anse)) s.anse = VW(s.anse);
-      return s;
-    });
+    // 관찰 그림을 먼저 보여 주고 형성평가는 단원별로 분리한다.
     var units=[];
     ALL.forEach(function(s){ if(units.indexOf(s.u)<0) units.push(s.u); });
     var menu=units.map(function(u){
@@ -1105,12 +1154,11 @@ span.gi-veil{display:inline-block}
                 run:{ kind:'blank' } });
     BoardPro.open({
       title:'📽️ 전개도 · 수업 슬라이드',
-      sub:'요점 → <b>발문</b> → 퀴즈 → 정답을 하나씩 엽니다. 화면 어디든 바로 판서됩니다.<br>'+
-          '요점 속 <b>파란 빈칸</b>은 눌러야 답이 보입니다.',
+      sub:'그림 관찰 → 설명 → 같이 복습하자 · 형성평가는 단원 끝에서 엽니다.',
       menu: menu,
       fig: function(s){
         var h = (s.fig && LF[s.fig]) ? LF[s.fig]() : '';
-        return (h && leak(h, s.pts)) ? '<div class="gi-vw"><div class="gi-veil">' + h + '</div></div>' : h;
+        return h;
       }
     });
   };
@@ -1122,6 +1170,6 @@ span.gi-veil{display:inline-block}
 <script src="https://hongyul67-cpu.github.io/links/backbar.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/chalk.js"></script>
 <!-- 작도와 투상 · 수업 슬라이드 장 주소와 관련 자료(응용 유인물 · 보충지 · 실습 과제 · 같은 개념 장) -->
-<script src="slide-materials.js"></script>
-</body>
+<script src="slide-materials.js?v=20261216u1"></script>
+<div id="edgePrint"></div></body>
 </html>

@@ -54,7 +54,7 @@ var FIGS = (function () {
 
   /* ─────────── 고르는 법 ─────────── */
   moseon: { cards: ['cube', 'box', 'tri', 'hex', 'cyl', 'pyr', 'cone', 'oblq'],
-    cap: '전개도법은 모선을 보고 고른다 — 나란하면 평행선법, 한 꼭짓점에 모이면 방사선법, 길이가 제각각이면 삼각형법',
+    cap: '모선의 방향과 길이를 함께 비교한다. 곧은 원뿔과 편심 원뿔은 모두 한 점에서 시작한다.',
     draw: function () {
       var s = sep(160, 20, 200) + sep(320, 20, 200), a, x, i;
       /* ① 기둥 */
@@ -73,7 +73,7 @@ var FIGS = (function () {
       for (i = 1; i < 6; i++) { a = i * 30;
         s += line(ax, ay, 392 - 46 * Math.cos(a * D), 176 + 11 * Math.sin(a * D), { c: C.green, w: i === 5 || i === 1 ? 2.6 : 1.4 }); }
       s += halfEll(392, 176, 46, 11, true) + dot(ax, ay, C.green, 4.5);
-      var lab = [[80, '기둥', '모선이 나란하다', '→ 평행선법', C.blue], [240, '뿔', '모선이 한 점에 모인다', '→ 방사선법', C.orange],
+      var lab = [[80, '기둥', '모선이 나란하다', '→ 평행선법', C.blue], [240, '직원뿔', '모선 길이가 같다', '→ 방사선법', C.orange],
         [400, '편심 원뿔', '모선 길이가 제각각', '→ 삼각형법', C.green]];
       lab.forEach(function (q) {
         s += t(q[0], 214, q[1], { a: 'm', b: 1 }) + t(q[0], 236, q[2], { a: 'm', size: 13, c: C.sub, ans: q[0] === 80 }) +
